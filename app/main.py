@@ -32,7 +32,7 @@ async def read_root():
 async def get_posts():
     return {"data":my_posts}
 
-@app.post("/posts")
+@app.post("/posts",status_code=status.HTTP_201_CREATED)
 async def createPost(new_post:Post):  # we can retireve the data with the help of pydantic model if we convert the data into dictionary we can use new_post.dict()
     print(new_post)
     dict_post = new_post.model_dump()
@@ -63,3 +63,5 @@ async def post_delete(id:int):
     status_code=status.HTTP_404_NOT_FOUND,
     detail=f"Post with id {id} not found"
     )
+
+
