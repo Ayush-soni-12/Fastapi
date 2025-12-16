@@ -1,12 +1,22 @@
 from typing import Optional
-from fastapi import FastAPI,Response,status,HTTPException
+from fastapi import FastAPI,Response,status,HTTPException,Depends
 from pydantic import BaseModel
 from random import randrange
-import psycopg
-from psycopg.rows import dict_row
+import psycopg2
+from psycopg2.extras import RealDictCursor
 import time
+from sqlalchemy.orm import Session
+from .models import Post
+from .database import engine,SessionLocal,get_db
+
+# create tables
+Post.metadata.create_all(bind=engine)
+
+
 
 app = FastAPI()
+
+
 
 class Post(BaseModel):
     title:str
@@ -16,14 +26,21 @@ class Post(BaseModel):
 
 while True:
     try:
-        conn = psycopg.connect(host='localhost',dbname='fastapi_db',user='Ayush',password='Ayush@123',row_factory=dict_row)
+        conn = psycopg2.connect(
+            host='localhost',
+            dbname='fastapi_db',
+            user='Ayush',
+            password='Ayush@123',
+            cursor_factory=RealDictCursor
+        )
         cursor = conn.cursor()
-        print("Database connect successfully")
+        print("Database connected successfully")
         break
     except Exception as error:
         print("connecting to database failed")
-        print("Error:",error)
+        print("Error:", error)
         time.sleep(2)
+
 
 my_posts =[
     {"title":"title of post 1 ",
@@ -40,6 +57,12 @@ my_posts =[
 @app.get("/")
 async def read_root():
     return {"Hello": "World"}
+
+@app.get("/sqlalchemy")
+async def sqlaclhemy(db:Session = Depends(get_db)):
+    return {"status":"success"}
+
+
 
 @app.get("/posts")
 async def get_posts():
