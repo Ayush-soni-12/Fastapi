@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 from pydantic import BaseModel, EmailStr
 
 class PostBase(BaseModel):
@@ -26,3 +27,10 @@ class UserResponse(BaseModel):
 
     class Config:
         orm_node = True
+
+class UserLogin(BaseModel):
+    email:EmailStr
+    password:str
+
+class TokenData(BaseModel):
+    id: Optional[str] = None

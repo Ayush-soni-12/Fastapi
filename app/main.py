@@ -7,10 +7,12 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 import time
 from sqlalchemy.orm import Session
+
+from app.routers import auth
 # from .models import Post
 from . import models , schema,utils
 from .database import engine,SessionLocal,get_db
-from .routers import post , user
+from .routers import post , user,auth
 
 
 # create tables
@@ -46,6 +48,7 @@ while True:
 
 app.include_router(post.router)
 app.include_router(user.router)
+app.include_router(auth.router)
 
 # my_posts =[
 #     {"title":"title of post 1 ",

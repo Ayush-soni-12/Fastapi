@@ -1,3 +1,4 @@
+from .import token
 from ..import models ,schema
 from typing import List
 from fastapi import Response,status,HTTPException,Depends,APIRouter
@@ -17,11 +18,12 @@ async def get_posts(db:Session = Depends(get_db)):
     return posts
 
 @router.post("/",status_code=status.HTTP_201_CREATED,response_model=schema.PostResponse)
-async def createPost(new_post:schema.PostCreate,db:Session = Depends(get_db)):  # we can retireve the data with the help of pydantic model if we convert the data into dictionary we can use new_post.dict()
+async def createPost(new_post:schema.PostCreate,db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):  # we can retireve the data with the help of pydantic model if we convert the data into dictionary we can use new_post.dict()
     # cursor.execute("""INSERT INTO posts (title,content,published) VALUES (%s, %s, %s) RETURNING * """,(new_post.title,new_post.content,new_post.published))
     # posts = cursor.fetchone()
     # conn.commit()
     # posts = models.Post(title = new_post.title,content = new_post.content,published = new_post.published) suppose if we have mulitple columns then how we insert it instead using post.title etc we use python dictionay
+    
     posts = models.Post(**new_post.model_dump())
     db.add(posts)
     db.commit()
