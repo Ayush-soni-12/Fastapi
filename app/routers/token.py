@@ -38,7 +38,8 @@ def verify_token(token: str, credentials_exception):
         if user_id is None:
             raise credentials_exception
 
-        token_data = schema.TokenData(id=str(user_id))
+        token_data = user_id
+        print(f"token data {token_data}")
 
     except InvalidTokenError:
         raise credentials_exception

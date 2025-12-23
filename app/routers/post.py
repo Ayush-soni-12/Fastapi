@@ -1,3 +1,4 @@
+from app.routers import user
 from .import token
 from ..import models ,schema
 from typing import List
@@ -11,8 +12,17 @@ router = APIRouter(
 )
 
 
-@router.get("/",response_model=List[schema.PostResponse])
-async def get_posts(db:Session = Depends(get_db)):
+@router.get("/",response_model=List[schema.PostResponse],)
+async def get_posts(db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):
+    userExist = db.query(models.User).filter(models.User.id == user_id).first()
+    if userExist is None:
+        raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"User not found"
+        )
+    
+    # post = db.query(models.Post).filter(models.Post.owner_id == user_id)
+    # posts = post.all()
     posts = db.query(models.Post).all()
     print(posts)
     return posts
@@ -23,8 +33,19 @@ async def createPost(new_post:schema.PostCreate,db:Session = Depends(get_db),use
     # posts = cursor.fetchone()
     # conn.commit()
     # posts = models.Post(title = new_post.title,content = new_post.content,published = new_post.published) suppose if we have mulitple columns then how we insert it instead using post.title etc we use python dictionay
-    
-    posts = models.Post(**new_post.model_dump())
+
+    userExist = db.query(models.User).filter(models.User.id == user_id).first()
+    # print(f"User,{userExist.email}")
+    # print(f"User id is {userExist.id}")
+    # print(f"User id is {user_id}")
+    # print(f"Type of user_id: {type(user_id)}")
+
+    if userExist is None:
+        raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"User not found"
+        )
+    posts = models.Post(owner_id=user_id,**new_post.model_dump())
     db.add(posts)
     db.commit()
     db.refresh(posts)
@@ -32,9 +53,16 @@ async def createPost(new_post:schema.PostCreate,db:Session = Depends(get_db),use
     # cursor.execute(""" SELECT * FROM posts WHERE id = %s """,(id,))
     # post = cursor.fetchone()
 @router.get("/{id}",response_model=schema.PostResponse)
-async def get_post(id:int,db:Session = Depends(get_db)):
+async def get_post(id:int,db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):
     # cursor.execute(""" SELECT * FROM posts WHERE id = %s """,(id,))
     # post = cursor.fetchone()
+
+    userExist = db.query(models.User).filter(models.User.id == user_id).first()
+    if userExist is None:
+        raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"User not found"
+        )
     post = db.query(models.Post).filter(models.Post.id == id).first()
     # print(post)
     if post is not None:
@@ -50,16 +78,28 @@ async def get_post(id:int,db:Session = Depends(get_db)):
     )
 
 @router.put("/{id}",response_model=schema.PostResponse)
-async def update_post(id:int,post:schema.PostCreate,db:Session = Depends(get_db)):
+async def update_post(id:int,post:schema.PostCreate,db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):
     # cursor.execute(""" UPDATE posts SET title = %s , content = %s , published = %s WHERE id = %s RETURNING * """,(post.title,post.content,post.published,id,))
     # update_post = cursor.fetchone()
     # conn.commit()
+    userExist = db.query(models.User).filter(models.User.id == user_id).first()
+    if userExist is None:
+        raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"User not found"
+        )
     post_query = db.query(models.Post).filter(models.Post.id==id)
     update_post = post_query.first()
     if update_post is not None:
-        post_query.update(post.model_dump(),synchronize_session=False)
-        db.commit()
-        return post_query.first()
+        if update_post.owner_id==user_id:
+
+            post_query.update(post.model_dump(),synchronize_session=False)
+            db.commit()
+            return post_query.first()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Not authorized user for delete this post "
+        )
 
     raise HTTPException(
     status_code=status.HTTP_404_NOT_FOUND,
@@ -67,15 +107,32 @@ async def update_post(id:int,post:schema.PostCreate,db:Session = Depends(get_db)
     )
 
 @router.delete("/{id}")
-async def post_delete(id:int,status_code = status.HTTP_204_NO_CONTENT,db:Session = Depends(get_db)):
+async def post_delete(id:int,status_code = status.HTTP_204_NO_CONTENT,db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):
 
     # cursor.execute(""" DELETE FROM posts WHERE id = %s RETURNING * """,(id,))
     # deleted_post = cursor.fetchone()
+    userExist = db.query(models.User).filter(models.User.id == user_id).first()
+    if userExist is None:
+        raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"User not found"
+        )
+    
     deleted_post = db.query(models.Post).filter(models.Post.id == id)
-    if deleted_post.first() is not None:
-        deleted_post.delete(synchronize_session=False)
-        db.commit()
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    # print(f"DeletedPost123,{deleted_post}")
+    # print(f"DeletedPost,{deleted_post.first()}")
+    deletePost = deleted_post.first()
+    print(f"DeletedPost,{deletePost}")
+    if deletePost is not None:
+        if deletePost.owner_id == user_id:
+
+            deleted_post.delete(synchronize_session=False)
+            db.commit()
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Not authorized user for delete this post "
+        )
     # for index, post in enumerate(my_posts):
     #     if post['id'] == id:
     #         deleted = my_posts.pop(index)

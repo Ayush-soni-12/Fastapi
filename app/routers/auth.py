@@ -11,8 +11,11 @@ router = APIRouter(
 )
 
 @router.post("/login")
-async def userLogin(userLogin:OAuth2PasswordRequestForm = Depends(),db:Session = Depends(get_db),response:Response=None):
-
+async def userLogin(
+    response: Response, 
+    userLogin: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db), # <- remove "= None" so FastAPI injects it
+):
     user = db.query(models.User).filter(models.User.email == userLogin.username).first()
 
     if user is None:
@@ -35,7 +38,7 @@ async def userLogin(userLogin:OAuth2PasswordRequestForm = Depends(),db:Session =
         key="access_token",
         value=access_token,
         httponly=True,
-        secure=True,      # HTTPS only
+        secure=False,      # HTTPS only
         samesite="lax",   # or "strict"
         max_age=60 * 60   # 1 hour
     )
