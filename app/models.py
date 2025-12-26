@@ -19,7 +19,9 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True,nullable=False)
     email = Column(String,nullable=False,unique=True)
+    name = Column(String,nullable=True)
     password = Column(String,nullable=False)
+    phone_no = Column(String(20),nullable=True)
     created_at = Column(TIMESTAMP(timezone=True),nullable=False,server_default=text('now()'))
     posts = relationship(
         "Post",
