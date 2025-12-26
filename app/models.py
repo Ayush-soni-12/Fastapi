@@ -12,7 +12,7 @@ class Post(Base):
     published = Column(Boolean,server_default='True',nullable=False)
     created_at = Column(TIMESTAMP(timezone=True),nullable=False,server_default=text('now()'))
     owner_id = Column(Integer,ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
-    owner = relationship("User")
+    owner = relationship("User", back_populates="posts")
 
 
 class User(Base):
@@ -21,5 +21,18 @@ class User(Base):
     email = Column(String,nullable=False,unique=True)
     password = Column(String,nullable=False)
     created_at = Column(TIMESTAMP(timezone=True),nullable=False,server_default=text('now()'))
+    posts = relationship(
+        "Post",
+        back_populates="owner",
+        cascade="all, delete"
+    )
+
+
+class Votes(Base):
+    __tablename__ = "votes"
+    post_id = Column(Integer,ForeignKey("users.id",ondelete="CASCADE"),primary_key=True)
+    user_id = Column(Integer,ForeignKey("posts.id",ondelete="CASCADE"),primary_key=True)
+
+
 
     

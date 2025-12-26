@@ -1,7 +1,9 @@
+from unittest import result
+from sqlalchemy import func
 from app.routers import user
 from .import token
 from ..import models ,schema
-from typing import List
+from typing import List, Optional
 from fastapi import Response,status,HTTPException,Depends,APIRouter
 from ..database import get_db
 from sqlalchemy.orm import Session
@@ -12,8 +14,8 @@ router = APIRouter(
 )
 
 
-@router.get("/",response_model=List[schema.PostResponse],)
-async def get_posts(db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):
+@router.get("/",response_model=List[schema.PostOut])
+async def get_posts(db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user),limit:int= 10,skip:int=0,search:Optional[str]=""):
     userExist = db.query(models.User).filter(models.User.id == user_id).first()
     if userExist is None:
         raise HTTPException(
@@ -21,11 +23,22 @@ async def get_posts(db:Session = Depends(get_db),user_id:int = Depends(token.get
         detail=f"User not found"
         )
     
+    
     # post = db.query(models.Post).filter(models.Post.owner_id == user_id)
     # posts = post.all()
-    posts = db.query(models.Post).all()
-    print(posts)
-    return posts
+    # posts = db.query(models.Post).filter(models.Post.title.contains(search)).limit(limit).offset(skip).all()
+
+
+    results = db.query(models.Post, func.count(models.Votes.post_id).label("votes")).join(
+        models.Votes, models.Votes.post_id == models.Post.id, isouter=True).group_by(models.Post.id).filter(models.Post.title.contains(search)).limit(limit).offset(skip).all()
+    print(f"posts,{results}")
+
+
+
+    return [
+        {"posts": post, "votes": votes}
+        for post, votes in results
+    ]
 
 @router.post("/",status_code=status.HTTP_201_CREATED,response_model=schema.PostResponse)
 async def createPost(new_post:schema.PostCreate,db:Session = Depends(get_db),user_id:int = Depends(token.get_current_user)):  # we can retireve the data with the help of pydantic model if we convert the data into dictionary we can use new_post.dict()

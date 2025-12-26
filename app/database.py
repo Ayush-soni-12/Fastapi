@@ -1,8 +1,10 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker,declarative_base
+from .config import settings
 
 
-DATABASE_URL = "postgresql://Ayush:Ayush%40123@localhost:5432/fastapi_db"
+DATABASE_URL = settings.DATABASE_URL
+
 
 engine = create_engine(DATABASE_URL, echo=True)
 
